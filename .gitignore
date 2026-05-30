@@ -1,0 +1,31 @@
+# Node
+node_modules/
+npm-debug.log*
+# Env
+.env
+.env.*.local
+
+# Build output
+dist/
+build/
+out/
+.vite/
+
+# Logs
+logs/
+*.log
+
+# Coverage
+coverage/
+
+# IDEs and editors
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Misc
+*.tgz
+*.lock
