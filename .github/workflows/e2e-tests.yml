@@ -1,0 +1,90 @@
+name: 🌐 Tests E2E con Selenium (Frontend)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  e2e-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      chrome:
+        image: selenium/standalone-chrome:latest
+        ports:
+          - 4444:4444
+
+    steps:
+      - name: 📥 Checkout código
+        uses: actions/checkout@v4
+
+      - name: 🔧 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: 📦 Instalar dependencias del frontend
+        working-directory: ./frontend
+        run: npm install
+
+      - name: 📦 Instalar dependencias del backend
+        working-directory: ./backend
+        run: npm install
+
+      - name: 🚀 Iniciar frontend (Vite)
+        working-directory: ./frontend
+        run: npm run dev &
+        env:
+          VITE_API_URL: http://localhost:3000
+
+      - name: ⏳ Esperar a que frontend esté listo
+        run: |
+          for i in {1..30}; do
+            if curl -s http://localhost:5173 > /dev/null; then
+              echo "✅ Frontend listo"
+              exit 0
+            fi
+            echo "⏳ Intentando conectar... ($i/30)"
+            sleep 2
+          done
+          echo "❌ Frontend no respondió"
+          exit 1
+
+      - name: 🚀 Iniciar backend
+        working-directory: ./backend
+        run: npm start &
+        env:
+          NODE_ENV: test
+
+      - name: ⏳ Esperar a que backend esté listo
+        run: |
+          for i in {1..30}; do
+            if curl -s http://localhost:3000 > /dev/null 2>&1; then
+              echo "✅ Backend listo"
+              exit 0
+            fi
+            echo "⏳ Conectando al backend... ($i/30)"
+            sleep 2
+          done
+          echo "❌ Backend no respondió"
+          exit 1
+
+      - name: 🧪 Ejecutar tests E2E
+        working-directory: ./backend
+        run: npm run test:e2e
+        env:
+          FRONTEND_URL: http://localhost:5173
+          HEADLESS: "true"
+
+      - name: 📸 Capturar pantallas si hay error
+        if: failure()
+        run: |
+          if [ -d "screenshots" ]; then
+            ls -la screenshots/
+          fi
+
+      - name: ✅ Tests E2E completados
+        run: echo "✅ Tests E2E completados"

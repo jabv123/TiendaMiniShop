@@ -1,0 +1,72 @@
+name: ✅ Todos los Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Ejecutar pruebas diariamente a las 2 AM UTC
+    - cron: '0 2 * * *'
+
+jobs:
+  test-integration:
+    runs-on: ubuntu-latest
+    name: Tests de Integración
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: ./backend
+        run: npm install
+
+      - name: 🧪 Ejecutar tests
+        working-directory: ./backend
+        run: npm test
+
+  test-frontend-build:
+    runs-on: ubuntu-latest
+    name: Build Frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: ./frontend
+        run: npm install
+
+      - name: 🔨 Build
+        working-directory: ./frontend
+        run: npm run build
+
+  status:
+    runs-on: ubuntu-latest
+    name: ✅ Resumen
+    needs: [test-integration, test-frontend-build]
+    if: always()
+
+    steps:
+      - name: Resultado
+        run: |
+          if [ "${{ needs.test-integration.result }}" == "success" ] && [ "${{ needs.test-frontend-build.result }}" == "success" ]; then
+            echo "✅ TODOS LOS CHECKS PASARON"
+            exit 0
+          else
+            echo "❌ ALGUNOS CHECKS FALLARON"
+            exit 1
+          fi

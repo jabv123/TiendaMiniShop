@@ -1,0 +1,43 @@
+name: 🧪 Tests de Integración (Backend)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+      - name: 📥 Checkout código
+        uses: actions/checkout@v4
+
+      - name: 🔧 Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: 📦 Instalar dependencias del backend
+        working-directory: ./backend
+        run: npm install
+
+      - name: 🧪 Ejecutar tests de integración
+        working-directory: ./backend
+        run: npm test
+        env:
+          NODE_ENV: test
+
+      - name: 📊 Reporte de cobertura (opcional)
+        working-directory: ./backend
+        run: npm test -- --reporter json > test-results.json 2>&1 || true
+
+      - name: ✅ Tests completados
+        run: echo "✅ Tests de integración completados"
